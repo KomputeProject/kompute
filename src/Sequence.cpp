@@ -56,11 +56,14 @@ Sequence::begin()
     this->mRecording = true;
 
     // latch the first timestamp before any commands are submitted
-    if (this->timestampQueryPool)
+    if (this->timestampQueryPool) {
+        // a query has to be reset before each write
+        this->mCommandBuffer->resetQueryPool(*this->timestampQueryPool, 0, 1);
         this->mCommandBuffer->writeTimestamp(
           vk::PipelineStageFlagBits::eAllCommands,
           *this->timestampQueryPool,
           0);
+    }
 }
 
 void
@@ -305,11 +308,14 @@ Sequence::record(std::shared_ptr<OpBase> op)
 
     this->mOperations.push_back(op);
 
-    if (this->timestampQueryPool)
+    if (this->timestampQueryPool) {
+        this->mCommandBuffer->resetQueryPool(
+          *this->timestampQueryPool, this->mOperations.size(), 1);
         this->mCommandBuffer->writeTimestamp(
           vk::PipelineStageFlagBits::eAllCommands,
           *this->timestampQueryPool,
           this->mOperations.size());
+    }
 
     return shared_from_this();
 }
